@@ -19253,34 +19253,66 @@ react-router/dist/development/index.mjs:
    * @license MIT
    *)
 */
-</script><script>
+</script>
+<script>
 (function () {
+  var S = 'padding:64px 26px;border-top:1px solid rgba(176,141,87,.20);background:#f9f5ef;text-align:center';
+  var H2 = 'margin:0;font-family:Cormorant Garamond,serif;font-weight:400;font-size:26px;letter-spacing:.04em;color:#8a6320';
+  var SUB = 'margin:8px 0 30px;font-size:14px;color:#6b5a44';
+  function sec(id, style, html) {
+    var el = document.createElement('section');
+    el.id = id; el.className = 'iv-band ' + id;
+    el.setAttribute('style', style);
+    el.innerHTML = html;
+    return el;
+  }
   function build() {
-    if (document.getElementById('ivVerse')) return;
-    var where = document.querySelector('.iv-where') || document.querySelector('.iv-close');
+    var hero = document.querySelector('.iv-hero');
     var close = document.querySelector('.iv-close');
-    if (!where || !close) return;
-    var verse = document.createElement('section');
-    verse.id = 'ivVerse';
-    verse.className = 'iv-band iv-verse';
-    verse.setAttribute('style', 'padding:64px 26px;border-top:1px solid rgba(176,141,87,.20);text-align:center;background:#f9f5ef');
-    verse.innerHTML = '<p style="margin:0 0 16px;font-size:15px;color:#8a6320">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>'
-      + '<p style="margin:0 auto;max-width:430px;font-size:19px;line-height:2.05;color:#3d2e1a">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً</p>'
-      + '<p style="margin:16px 0 0;font-size:15px;color:#8a6320">صَدَقَ اللَّهُ الْعَظِيم</p>';
-    var prog = document.createElement('section');
-    prog.id = 'ivProg';
-    prog.className = 'iv-band iv-prog';
-    prog.setAttribute('style', 'padding:64px 26px;border-top:1px solid rgba(176,141,87,.20);background:#f9f5ef;text-align:center');
+    if (!hero || !close || document.getElementById('ivDate')) return;
+    var welcome = document.querySelector('.iv-welcome');
+    if (welcome) welcome.parentNode.removeChild(welcome);
+    var date = sec('ivDate', S,
+      '<h2 style="' + H2 + '">موعد الزفاف</h2>' +
+      '<p style="margin:10px 0 0;font-size:17px;color:#3d2e1a">يوم الجمعة، ٢٢ يناير ٢٠٢٧</p>' +
+      '<p style="margin:8px 0 0;font-size:15px;color:#6b5a44">استقبال الضيوف من الساعة ٧:٣٠ مساءً</p>' +
+      '<p style="margin:26px 0 0;font-size:13px;color:#8a6320">امسحوا بإصبعكم ليظهر الموعد</p>');
+    var verse = sec('ivVerse', S,
+      '<p style="margin:0 0 16px;font-size:15px;color:#8a6320">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>' +
+      '<p style="margin:0 auto;max-width:430px;font-size:19px;line-height:2.05;color:#3d2e1a">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً</p>' +
+      '<p style="margin:16px 0 0;font-size:15px;color:#8a6320">صَدَقَ اللَّهُ الْعَظِيمُ</p>');
+    var card = sec('ivCard', S,
+      '<h2 style="' + H2 + '">بطاقة دعوة</h2>' +
+      '<p style="margin:14px auto 0;max-width:410px;font-size:16.5px;line-height:2.05;color:#3d2e1a">في حكاية بدأت بلقاء، وكبرت بالحب، وصلنا اليوم إلى أجمل فصولها. يسعدنا أن تكونوا جزءًا من فرحتنا وبداية عمر جديد نكتبه معًا.</p>');
+    var count = document.querySelector('.iv-count');
+    var where = document.querySelector('.iv-where');
+    hero.parentNode.insertBefore(date, hero.nextSibling);
+    date.parentNode.insertBefore(verse, date.nextSibling);
+    verse.parentNode.insertBefore(card, verse.nextSibling);
+    if (count) card.parentNode.insertBefore(count, card.nextSibling);
+    if (where) {
+      var h = where.querySelector('h2'); if (h) h.textContent = 'الموقع';
+      Array.prototype.forEach.call(where.querySelectorAll('p, span, div'), function (n) {
+        var t = (n.textContent || '').trim();
+        if (t === 'الموعد والمكان' || t === '✦' || t === '❦' || t === 'الموعد' || t === 'الجمعة') n.style.display = 'none';
+      });
+    }
     var rows = [['استقبال الضيوف', '٧:٣٠'], ['عقد القرآن', '٨:٠٠'], ['العشاء', '٩:٠٠'], ['الرقص والسهرة', '١٠:٣٠']];
-    prog.innerHTML = '<h2 style="margin:0;font-family:Cormorant Garamond,serif;font-weight:400;font-size:26px;letter-spacing:.04em;color:#8a6320">The Evening</h2>'
-      + '<p style="margin:8px 0 30px;font-size:14px;color:#6b5a44">برنامج الحفل</p>'
-      + rows.map(function (r) { return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:15px 0;border-bottom:1px solid rgba(176,141,87,.22)"><span style="font-size:16px;color:#3d2e1a">' + r[0] + '</span><span style="font-size:14px;color:#8a6320">' + r[1] + '</span></div>'; }).join('');
-    where.parentNode.insertBefore(verse, where.nextSibling);
-    close.parentNode.insertBefore(prog, close);
+    var prog = sec('ivProg', S,
+      '<h2 style="' + H2 + '">برنامج الحفل</h2>' +
+      '<p style="' + SUB + '">The Evening</p>' +
+      rows.map(function (r) { return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:15px 0;border-bottom:1px solid rgba(176,141,87,.22)"><span style="font-size:16px;color:#3d2e1a">' + r[0] + '</span><span style="font-size:14px;color:#8a6320">' + r[1] + '</span></div>'; }).join(''));
+    var afterCount = count || card;
+    afterCount.parentNode.insertBefore(prog, afterCount.nextSibling);
+    if (where) prog.parentNode.insertBefore(where, prog.nextSibling);
+    var notes = sec('ivNotes', S,
+      '<h2 style="' + H2 + '">ملاحظات</h2>' +
+      '<p style="margin:14px auto 0;max-width:400px;font-size:16px;line-height:2;color:#6b5a44">حضوركم يزيّن فرحتنا ويُكمل بهجتنا</p>');
+    (where || prog).parentNode.insertBefore(notes, (where || prog).nextSibling);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   window.setTimeout(build, 600);
-  window.setTimeout(build, 1500);
+  window.setTimeout(build, 1600);
 })();
 </script>
 </body></html>
