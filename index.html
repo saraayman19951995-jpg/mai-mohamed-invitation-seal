@@ -6489,7 +6489,15 @@ body {
   box-shadow: 0 0 70px rgba(120, 98, 60, .16);
 }
 /*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/
-</style></head><body><div id="root"></div><script>
+</style><style>
+/* designer pass: breathing room, hairline dividers, one accent, correct Arabic mark positioning */
+body, .iv-root { font-family: 'El Messiri', 'Amiri', 'Times New Roman', serif; }
+.iv-band { padding: 64px 26px; border-top: 1px solid rgba(176, 141, 87, .20); }
+.iv-hero-inner { padding: 34px 26px 46px; }
+.iv-count { padding-top: 48px; padding-bottom: 48px; }
+.iv-close { padding-bottom: 58px; }
+</style>
+</head><body><div id="root"></div><script>
 window.instinctFile = Object.freeze({
   initialRoute: decodeURIComponent(location.hash.slice(1) || '/'),
   route: function () {},
@@ -18943,9 +18951,18 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   var ARP = [0, 1, 2, 3, 2, 1, 2, 3];
   var MELODY = [72, 77, 74, 79, 77, 74, 72, 69];
   var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  /* A real recorded track (music-v3.mp3, 44.1 kHz stereo, 192 kbps) instead of
-     the old live-synthesised sine pad, which sat entirely under ~400 Hz and was
-     smeared by a white-noise reverb — that is what sounded muddy. */
+  function impulse(ctx, seconds = 2.2, decay = 2.6) {
+    const rate = ctx.sampleRate;
+    const len = Math.floor(rate * seconds);
+    const buf = ctx.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data2 = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        data2[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+      }
+    }
+    return buf;
+  }
   /* A real recorded track (music-v4.mp3, 44.1 kHz stereo, 192 kbps) instead of
      the old live-synthesised sine pad, which sat entirely under ~400 Hz and was
      smeared by a white-noise reverb — that is what sounded muddy. */
