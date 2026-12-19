@@ -1,4 +1,6 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>دعوة زفاف</title><style>/* ../../opt/files/kit/design.css */
+<!doctype html><html lang="ar" dir="rtl"><head>
+<!-- Music: Chopin, Grande Valse Brillante Op. 18 (excerpt), performed by Musopen. Licence: CC0 1.0 Public Domain Dedication. Source: https://archive.org/details/musopen-chopin -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>دعوة زفاف</title><style>/* ../../opt/files/kit/design.css */
 *,
 :after,
 :before {
@@ -18941,7 +18943,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   var ARP = [0, 1, 2, 3, 2, 1, 2, 3];
   var MELODY = [72, 77, 74, 79, 77, 74, 72, 69];
   var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  /* A real recorded track (music-v2.mp3, 44.1 kHz stereo, 192 kbps) instead of
+  /* A real recorded track (music-v3.mp3, 44.1 kHz stereo, 192 kbps) instead of
      the old live-synthesised sine pad, which sat entirely under ~400 Hz and was
      smeared by a white-noise reverb — that is what sounded muddy. */
   function createPlayer() {
@@ -18949,7 +18951,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
 
     function ensure() {
       if (el) return el;
-      el = new Audio('music-v2.mp3');
+      el = new Audio('music-v3.mp3');
       el.loop = true;
       el.preload = 'auto';
       el.volume = 0;
