@@ -18941,156 +18941,53 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   var ARP = [0, 1, 2, 3, 2, 1, 2, 3];
   var MELODY = [72, 77, 74, 79, 77, 74, 72, 69];
   var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  /* A soft, clean piano-ish instrumental generated live with Web Audio.
-     Fix notes: the reverb is a dark, filtered room instead of raw white noise,
-     the wet send is high-passed so the low end stays dry and defined, pads are
-     low-passed and quieter, and the whole mix runs through a high-pass, a bus
-     compressor and a limiter so nothing clips. */
-  function makeIR(ac, seconds, decay) {
-    var rate = ac.sampleRate, len = Math.floor(rate * seconds);
-    var buf = ac.createBuffer(2, len, rate);
-    for (var ch = 0; ch < 2; ch++) {
-      var d = buf.getChannelData(ch), z = 0;
-      for (var i = 0; i < len; i++) {
-        z = z * 0.74 + (Math.random() * 2 - 1) * 0.26;          /* one-pole lowpass: dark tail, no hiss */
-        d[i] = z * Math.pow(1 - i / len, decay);
-      }
-    }
-    return buf;
-  }
-
+  /* A real recorded track (music-v2.mp3, 44.1 kHz stereo, 192 kbps) instead of
+     the old live-synthesised sine pad, which sat entirely under ~400 Hz and was
+     smeared by a white-noise reverb — that is what sounded muddy. */
   function createPlayer() {
-    var BPM = 76, BEAT = 60 / BPM, EIGHTH = BEAT / 2;
-    var PROG = [[53, 57, 60, 65], [50, 53, 57, 62], [46, 50, 53, 58], [48, 52, 55, 60]];
-    var ARP = [0, 1, 2, 3, 2, 1, 2, 3];
-    var MELODY = [72, 77, 74, 79, 77, 74, 72, 69];
-    var mtof = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
-
-    var ctx = null, master = null, wet = null, timer = null, step = 0, nextAt = 0, playing = false;
+    var el = null, playing = false, fade = null, TARGET = 0.85;
 
     function ensure() {
-      if (ctx) return ctx;
-      var Ctor = window.AudioContext || window.webkitAudioContext;
-      ctx = new Ctor();
-      window.__ivAudio = ctx;
-
-      master = ctx.createGain();
-      master.gain.value = 0;
-
-      var hp = ctx.createBiquadFilter();
-      hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.7;
-
-      var bus = ctx.createDynamicsCompressor();
-      bus.threshold.value = -22; bus.knee.value = 8; bus.ratio.value = 3;
-      bus.attack.value = 0.006; bus.release.value = 0.25;
-
-      var shelf = ctx.createBiquadFilter();
-      shelf.type = 'highshelf'; shelf.frequency.value = 3200; shelf.gain.value = 2.5;
-
-      var limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
-      limiter.attack.value = 0.002; limiter.release.value = 0.1;
-
-      master.connect(hp); hp.connect(bus); bus.connect(shelf); shelf.connect(limiter); limiter.connect(ctx.destination);
-      window.__ivMaster = master;
-
-      var conv = ctx.createConvolver();
-      conv.buffer = makeIR(ctx, 1.6, 3.4);
-      wet = ctx.createGain();
-      wet.gain.value = 0.12;
-      var wetHP = ctx.createBiquadFilter();
-      wetHP.type = 'highpass'; wetHP.frequency.value = 320;
-      var wetLP = ctx.createBiquadFilter();
-      wetLP.type = 'lowpass'; wetLP.frequency.value = 4800;
-      wet.connect(wetHP); wetHP.connect(wetLP); wetLP.connect(conv); conv.connect(master);
-      return ctx;
+      if (el) return el;
+      el = new Audio('music-v2.mp3');
+      el.loop = true;
+      el.preload = 'auto';
+      el.volume = 0;
+      el.setAttribute('playsinline', '');
+      return el;
     }
 
-    function voice(midi, at, dur, gain, kind) {
-      var ac = ctx, f = mtof(midi);
-      var g = ac.createGain();
-      g.gain.value = 0;
-      var out = ac.createGain();
-      out.gain.value = gain;
-      out.connect(g);
-
-      var bus = g;
-      if (kind === 'pad') {
-        var lp = ac.createBiquadFilter();
-        lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = 0.4;
-        g.connect(lp); bus = lp;
-      }
-      bus.connect(master);
-      if (wet) bus.connect(wet);
-
-      var partials = kind === 'pluck'
-        ? [[1, 1, 'sine'], [2, 0.26, 'sine'], [3, 0.08, 'triangle'], [4.01, 0.02, 'sine']]
-        : [[1, 1, 'sine'], [1.003, 0.55, 'sine'], [2, 0.12, 'sine']];
-
-      partials.forEach(function (p) {
-        var o = ac.createOscillator();
-        o.type = p[2];
-        o.frequency.value = f * p[0];
-        var pg = ac.createGain();
-        pg.gain.value = p[1];
-        o.connect(pg);
-        pg.connect(out);
-        o.start(at);
-        o.stop(at + dur + 0.3);
-      });
-
-      if (kind === 'pluck') {
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.exponentialRampToValueAtTime(1, at + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0006, at + dur);
-      } else {
-        g.gain.setValueAtTime(0.0001, at);
-        g.gain.linearRampToValueAtTime(1, at + 0.9);
-        g.gain.linearRampToValueAtTime(0.0001, at + dur);
-      }
-    }
-
-    function schedule() {
-      var ac = ctx;
-      while (nextAt < ac.currentTime + 0.4) {
-        var bar = Math.floor(step / 8) % PROG.length;
-        var chord = PROG[bar];
-        var idx = step % 8;
-        voice(chord[ARP[idx] % chord.length] + (idx >= 4 ? 12 : 0), nextAt, 1.25, 0.13, 'pluck');
-        if (idx === 0) {
-          voice(chord[0] - 12, nextAt, 2.2, 0.10, 'pluck');
-          chord.forEach(function (m) { voice(m, nextAt, BEAT * 3 + 0.4, 0.032, 'pad'); });
-          if (bar % 2 === 1) voice(MELODY[Math.floor(step / 8) % MELODY.length], nextAt, 2.0, 0.075, 'pluck');
+    function ramp(to, ms, done) {
+      var a = ensure();
+      if (fade !== null) window.clearInterval(fade);
+      var from = a.volume, steps = Math.max(1, Math.round(ms / 40)), i = 0;
+      fade = window.setInterval(function () {
+        i += 1;
+        a.volume = Math.min(1, Math.max(0, from + (to - from) * (i / steps)));
+        if (i >= steps) {
+          window.clearInterval(fade);
+          fade = null;
+          a.volume = to;
+          if (done) done();
         }
-        nextAt += EIGHTH;
-        step += 1;
-      }
+      }, 40);
     }
 
     return {
       start: function () {
-        var ac = ensure();
+        var a = ensure();
         if (playing) return;
         playing = true;
-        if (ac.resume) ac.resume().catch(function () {});
-        var now = ac.currentTime;
-        nextAt = now + 0.12;
-        master.gain.cancelScheduledValues(now);
-        master.gain.setValueAtTime(0.0001, now);
-        master.gain.linearRampToValueAtTime(0.72, now + 3.5);
-        schedule();
-        timer = window.setInterval(schedule, 120);
+        a.volume = 0;
+        var p = a.play();
+        if (p && p.catch) p.catch(function () {});
+        ramp(TARGET, 1400);
       },
       stop: function () {
-        if (!playing || !ctx || !master) return;
+        if (!playing) return;
         playing = false;
-        var now = ctx.currentTime;
-        master.gain.cancelScheduledValues(now);
-        master.gain.setValueAtTime(master.gain.value, now);
-        master.gain.linearRampToValueAtTime(0.0001, now + 0.8);
-        if (timer !== null) window.clearInterval(timer);
-        timer = null;
-        window.setTimeout(function () { if (!playing && ctx && ctx.suspend) ctx.suspend().catch(function () {}); }, 900);
+        var a = ensure();
+        ramp(0, 500, function () { a.pause(); });
       }
     };
   }
