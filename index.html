@@ -18941,123 +18941,156 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   var ARP = [0, 1, 2, 3, 2, 1, 2, 3];
   var MELODY = [72, 77, 74, 79, 77, 74, 72, 69];
   var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  function impulse(ctx, seconds = 2.2, decay = 2.6) {
-    const rate = ctx.sampleRate;
-    const len = Math.floor(rate * seconds);
-    const buf = ctx.createBuffer(2, len, rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data2 = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) {
-        data2[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  /* A soft, clean piano-ish instrumental generated live with Web Audio.
+     Fix notes: the reverb is a dark, filtered room instead of raw white noise,
+     the wet send is high-passed so the low end stays dry and defined, pads are
+     low-passed and quieter, and the whole mix runs through a high-pass, a bus
+     compressor and a limiter so nothing clips. */
+  function makeIR(ac, seconds, decay) {
+    var rate = ac.sampleRate, len = Math.floor(rate * seconds);
+    var buf = ac.createBuffer(2, len, rate);
+    for (var ch = 0; ch < 2; ch++) {
+      var d = buf.getChannelData(ch), z = 0;
+      for (var i = 0; i < len; i++) {
+        z = z * 0.74 + (Math.random() * 2 - 1) * 0.26;          /* one-pole lowpass: dark tail, no hiss */
+        d[i] = z * Math.pow(1 - i / len, decay);
       }
     }
     return buf;
   }
+
   function createPlayer() {
-    let ctx = null;
-    let master = null;
-    let wet = null;
-    let timer = null;
-    let step = 0;
-    let nextAt = 0;
-    let playing = false;
-    const ensure = () => {
+    var BPM = 76, BEAT = 60 / BPM, EIGHTH = BEAT / 2;
+    var PROG = [[53, 57, 60, 65], [50, 53, 57, 62], [46, 50, 53, 58], [48, 52, 55, 60]];
+    var ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+    var MELODY = [72, 77, 74, 79, 77, 74, 72, 69];
+    var mtof = function (m) { return 440 * Math.pow(2, (m - 69) / 12); };
+
+    var ctx = null, master = null, wet = null, timer = null, step = 0, nextAt = 0, playing = false;
+
+    function ensure() {
       if (ctx) return ctx;
-      const Ctor = window.AudioContext || window.webkitAudioContext;
+      var Ctor = window.AudioContext || window.webkitAudioContext;
       ctx = new Ctor();
+      window.__ivAudio = ctx;
+
       master = ctx.createGain();
       master.gain.value = 0;
-      window.__ivAudio = ctx;
-      const conv = ctx.createConvolver();
-      conv.buffer = impulse(ctx);
+
+      var hp = ctx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.7;
+
+      var bus = ctx.createDynamicsCompressor();
+      bus.threshold.value = -22; bus.knee.value = 8; bus.ratio.value = 3;
+      bus.attack.value = 0.006; bus.release.value = 0.25;
+
+      var shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf'; shelf.frequency.value = 3200; shelf.gain.value = 2.5;
+
+      var limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -2; limiter.knee.value = 0; limiter.ratio.value = 20;
+      limiter.attack.value = 0.002; limiter.release.value = 0.1;
+
+      master.connect(hp); hp.connect(bus); bus.connect(shelf); shelf.connect(limiter); limiter.connect(ctx.destination);
+      window.__ivMaster = master;
+
+      var conv = ctx.createConvolver();
+      conv.buffer = makeIR(ctx, 1.6, 3.4);
       wet = ctx.createGain();
-      wet.gain.value = 0.32;
-      wet.connect(conv);
-      conv.connect(master);
-      master.connect(ctx.destination);
+      wet.gain.value = 0.12;
+      var wetHP = ctx.createBiquadFilter();
+      wetHP.type = 'highpass'; wetHP.frequency.value = 320;
+      var wetLP = ctx.createBiquadFilter();
+      wetLP.type = 'lowpass'; wetLP.frequency.value = 4800;
+      wet.connect(wetHP); wetHP.connect(wetLP); wetLP.connect(conv); conv.connect(master);
       return ctx;
-    };
-    const voice = (midi, at3, dur, gain, kind) => {
-      const ac = ctx;
-      const f2 = mtof(midi);
-      const g = ac.createGain();
+    }
+
+    function voice(midi, at, dur, gain, kind) {
+      var ac = ctx, f = mtof(midi);
+      var g = ac.createGain();
       g.gain.value = 0;
-      const out = ac.createGain();
+      var out = ac.createGain();
       out.gain.value = gain;
       out.connect(g);
-      g.connect(master);
-      if (wet) g.connect(wet);
-      const partials = kind === "pluck" ? [[1, 1, "sine"], [2, 0.32, "sine"], [3, 0.12, "triangle"], [4.02, 0.06, "sine"]] : [[1, 1, "sine"], [1.004, 0.7, "sine"], [2, 0.18, "sine"]];
-      const oscs = [];
-      partials.forEach(([mult, amp, type]) => {
-        const o = ac.createOscillator();
-        o.type = type;
-        o.frequency.value = f2 * mult;
-        const pg = ac.createGain();
-        pg.gain.value = amp;
+
+      var bus = g;
+      if (kind === 'pad') {
+        var lp = ac.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = 0.4;
+        g.connect(lp); bus = lp;
+      }
+      bus.connect(master);
+      if (wet) bus.connect(wet);
+
+      var partials = kind === 'pluck'
+        ? [[1, 1, 'sine'], [2, 0.26, 'sine'], [3, 0.08, 'triangle'], [4.01, 0.02, 'sine']]
+        : [[1, 1, 'sine'], [1.003, 0.55, 'sine'], [2, 0.12, 'sine']];
+
+      partials.forEach(function (p) {
+        var o = ac.createOscillator();
+        o.type = p[2];
+        o.frequency.value = f * p[0];
+        var pg = ac.createGain();
+        pg.gain.value = p[1];
         o.connect(pg);
         pg.connect(out);
-        o.start(at3);
-        o.stop(at3 + dur + 0.4);
-        oscs.push(o);
+        o.start(at);
+        o.stop(at + dur + 0.3);
       });
-      if (kind === "pluck") {
-        g.gain.setValueAtTime(1e-4, at3);
-        g.gain.exponentialRampToValueAtTime(1, at3 + 8e-3);
-        g.gain.exponentialRampToValueAtTime(8e-4, at3 + dur);
+
+      if (kind === 'pluck') {
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(1, at + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0006, at + dur);
       } else {
-        g.gain.setValueAtTime(1e-4, at3);
-        g.gain.linearRampToValueAtTime(1, at3 + 1.4);
-        g.gain.linearRampToValueAtTime(1e-4, at3 + dur);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(1, at + 0.9);
+        g.gain.linearRampToValueAtTime(0.0001, at + dur);
       }
-      return oscs;
-    };
-    const schedule = () => {
-      const ac = ctx;
+    }
+
+    function schedule() {
+      var ac = ctx;
       while (nextAt < ac.currentTime + 0.4) {
-        const bar = Math.floor(step / 8) % PROG.length;
-        const chord = PROG[bar];
-        const idx = step % 8;
-        const note = chord[ARP[idx] % chord.length] + (idx >= 4 ? 12 : 0);
-        voice(note, nextAt, 1.6, 0.16, "pluck");
-        if (idx === 0) voice(chord[0] - 12, nextAt, 2.6, 0.13, "pluck");
+        var bar = Math.floor(step / 8) % PROG.length;
+        var chord = PROG[bar];
+        var idx = step % 8;
+        voice(chord[ARP[idx] % chord.length] + (idx >= 4 ? 12 : 0), nextAt, 1.25, 0.13, 'pluck');
         if (idx === 0) {
-          chord.forEach((m) => voice(m, nextAt, BEAT * 4 + 0.6, 0.05, "pad"));
-        }
-        if (idx === 0 && bar % 2 === 1) {
-          const m = MELODY[Math.floor(step / 8) % MELODY.length];
-          voice(m, nextAt, 2.4, 0.1, "pluck");
+          voice(chord[0] - 12, nextAt, 2.2, 0.10, 'pluck');
+          chord.forEach(function (m) { voice(m, nextAt, BEAT * 3 + 0.4, 0.032, 'pad'); });
+          if (bar % 2 === 1) voice(MELODY[Math.floor(step / 8) % MELODY.length], nextAt, 2.0, 0.075, 'pluck');
         }
         nextAt += EIGHTH;
         step += 1;
       }
-    };
+    }
+
     return {
-      start() {
-        const ac = ensure();
+      start: function () {
+        var ac = ensure();
         if (playing) return;
         playing = true;
-        ac.resume().catch(() => void 0);
-        const now = ac.currentTime;
+        if (ac.resume) ac.resume().catch(function () {});
+        var now = ac.currentTime;
         nextAt = now + 0.12;
         master.gain.cancelScheduledValues(now);
-        master.gain.setValueAtTime(1e-4, now);
-        master.gain.linearRampToValueAtTime(0.5, now + 3.5);
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.linearRampToValueAtTime(0.72, now + 3.5);
         schedule();
         timer = window.setInterval(schedule, 120);
       },
-      stop() {
+      stop: function () {
         if (!playing || !ctx || !master) return;
         playing = false;
-        const now = ctx.currentTime;
+        var now = ctx.currentTime;
         master.gain.cancelScheduledValues(now);
         master.gain.setValueAtTime(master.gain.value, now);
-        master.gain.linearRampToValueAtTime(1e-4, now + 0.8);
+        master.gain.linearRampToValueAtTime(0.0001, now + 0.8);
         if (timer !== null) window.clearInterval(timer);
         timer = null;
-        window.setTimeout(() => {
-          if (!playing && ctx) ctx.suspend().catch(() => void 0);
-        }, 900);
+        window.setTimeout(function () { if (!playing && ctx && ctx.suspend) ctx.suspend().catch(function () {}); }, 900);
       }
     };
   }
@@ -19065,7 +19098,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
   // src/App.tsx
   var import_jsx_runtime27 = __toESM(require_jsx_runtime());
   var PREVIEW_OPEN = false;
-  var TARGET = Date.parse("2027-01-22T00:00:00+02:00");
+  var TARGET = Date.parse("2027-01-22T19:30:00+02:00");
   var AR = "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669";
   var toAr = (n, pad = 2) => String(n).padStart(pad, "0").replace(/\d/g, (d) => AR[Number(d)]);
   var VENUE = "\u0641\u0646\u062F\u0642 \u0623\u0643\u0648\u0627 \u0647\u0627\u0648\u0633";
