@@ -19165,7 +19165,7 @@ Please change the parent <Route path="${parentPath}"> to <Route path="${parentPa
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("section", { className: "iv-band iv-close", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "iv-closing", children: "\u062D\u0636\u0648\u0631\u0643\u0645 \u064A\u0643\u062A\u0645\u0644 \u0641\u0631\u062D\u062A\u0646\u0627" }),
+        /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("p", { className: "iv-closing", children: "\u0628\u062D\u0636\u0648\u0631\u0643\u0645 \u062A\u0643\u062A\u0645\u0644 \u0641\u0631\u062D\u062A\u0646\u0627" }),
         /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("span", { className: "iv-seal-small", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("svg", { viewBox: "0 0 100 100", width: "100%", height: "100%", children: /* @__PURE__ */ (0, import_jsx_runtime27.jsxs)("g", { fill: "none", stroke: "#8a6320", strokeWidth: "2.4", strokeLinecap: "round", children: [
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: "M50 74c0-14 0-24 0-34" }),
           /* @__PURE__ */ (0, import_jsx_runtime27.jsx)("path", { d: "M50 44c-6-2-11-6-13-12 7 0 12 3 13 12z", fill: "#a97c2c", stroke: "none" }),
@@ -19253,4 +19253,34 @@ react-router/dist/development/index.mjs:
    * @license MIT
    *)
 */
-</script></body></html>
+</script><script>
+(function () {
+  function build() {
+    if (document.getElementById('ivVerse')) return;
+    var where = document.querySelector('.iv-where') || document.querySelector('.iv-close');
+    var close = document.querySelector('.iv-close');
+    if (!where || !close) return;
+    var verse = document.createElement('section');
+    verse.id = 'ivVerse';
+    verse.className = 'iv-band iv-verse';
+    verse.setAttribute('style', 'padding:64px 26px;border-top:1px solid rgba(176,141,87,.20);text-align:center;background:#f9f5ef');
+    verse.innerHTML = '<p style="margin:0 0 16px;font-size:15px;color:#8a6320">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم</p>'
+      + '<p style="margin:0 auto;max-width:430px;font-size:19px;line-height:2.05;color:#3d2e1a">وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً</p>'
+      + '<p style="margin:16px 0 0;font-size:15px;color:#8a6320">صَدَقَ اللَّهُ الْعَظِيم</p>';
+    var prog = document.createElement('section');
+    prog.id = 'ivProg';
+    prog.className = 'iv-band iv-prog';
+    prog.setAttribute('style', 'padding:64px 26px;border-top:1px solid rgba(176,141,87,.20);background:#f9f5ef;text-align:center');
+    var rows = [['استقبال الضيوف', '٧:٣٠'], ['عقد القرآن', '٨:٠٠'], ['العشاء', '٩:٠٠'], ['الرقص والسهرة', '١٠:٣٠']];
+    prog.innerHTML = '<h2 style="margin:0;font-family:Cormorant Garamond,serif;font-weight:400;font-size:26px;letter-spacing:.04em;color:#8a6320">The Evening</h2>'
+      + '<p style="margin:8px 0 30px;font-size:14px;color:#6b5a44">برنامج الحفل</p>'
+      + rows.map(function (r) { return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:15px 0;border-bottom:1px solid rgba(176,141,87,.22)"><span style="font-size:16px;color:#3d2e1a">' + r[0] + '</span><span style="font-size:14px;color:#8a6320">' + r[1] + '</span></div>'; }).join('');
+    where.parentNode.insertBefore(verse, where.nextSibling);
+    close.parentNode.insertBefore(prog, close);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  window.setTimeout(build, 600);
+  window.setTimeout(build, 1500);
+})();
+</script>
+</body></html>
